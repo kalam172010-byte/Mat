@@ -145,7 +145,7 @@ private fun AuthenticatedBusinessApp(currentUserId: String) {
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
+                val databaseId = BusinessRepository.resolveDatabaseId(app)
                 val db = FirebaseFirestore.getInstance(databaseId)
                 BusinessViewModel(
                     repository = BusinessRepository(db),

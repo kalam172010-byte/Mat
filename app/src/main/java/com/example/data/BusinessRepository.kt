@@ -24,10 +24,26 @@ class BusinessRepository(
     private val auth: FirebaseAuth = Firebase.auth
 ) {
     constructor(context: Context) : this(
-        FirebaseFirestore.getInstance(
-            context.applicationContext.getString(R.string.firestore_database_id)
-        )
+        FirebaseFirestore.getInstance(resolveDatabaseId(context.applicationContext))
     )
+
+    companion object {
+        private const val FALLBACK_DATABASE_ID =
+            "ai-studio-android-kamarajm-adf2e8e6-cb18-46c7-bb59-31f5c21067e5"
+
+        fun resolveDatabaseId(context: Context): String {
+            val resId = context.resources.getIdentifier(
+                "firestore_database_id",
+                "string",
+                context.packageName
+            )
+            if (resId == 0) return FALLBACK_DATABASE_ID
+            return runCatching { context.getString(resId) }
+                .getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: FALLBACK_DATABASE_ID
+        }
+    }
 
     private fun requireUserId(expectedUserId: String? = null): String {
         val uid = auth.currentUser?.uid

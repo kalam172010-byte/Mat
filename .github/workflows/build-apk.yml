@@ -57,11 +57,14 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="${SDK_ROOT}" --licenses > /dev/null 2>&1 || true
           set -o pipefail
 
-          "$SDKMANAGER" --sdk_root="${SDK_ROOT}" \
-            "platform-tools" \
-            "build-tools;36.0.0" \
-            "platforms;android-36" \
-            "platforms;android-36.1" || true
+          for pkg in "platform-tools" "build-tools;36.0.0" "platforms;android-36" "platforms;android-36.1"; do
+            echo "Ensuring SDK package: ${pkg}"
+            "$SDKMANAGER" --sdk_root="${SDK_ROOT}" "${pkg}" || echo "::warning::Could not pre-install ${pkg}; Gradle will attempt auto-download if needed."
+          done
+
+          set +o pipefail
+          yes | "$SDKMANAGER" --sdk_root="${SDK_ROOT}" --licenses > /dev/null 2>&1 || true
+          set -o pipefail
 
       - name: Prepare debug signing keystore
         shell: bash
@@ -98,7 +101,7 @@ jobs:
                 -validity 10000 \
                 -dname "CN=Android Debug,O=Android,C=US"
               KEYSTORE_SOURCE="generated-fallback"
-              echo "::warning::DEBUG_KEYSTORE_BASE64 secret not set; generated a temporary debug.keystore so the APK builds. Add DEBUG_KEYSTORE_BASE64 in GitHub Secrets so Google Sign-In matches Firebase."
+              echo "::warning::DEBUG_KEYSTORE_BASE64 secret not set; generated a temporary debug.keystore so the APK builds."
             fi
           fi
 
@@ -111,7 +114,14 @@ jobs:
           echo "Signing SHA-1: ${SHA1}"
           echo "Signing SHA-256: ${SHA256}"
 
-          if [ -f app/google-services.json ] && [ -n "$CLEAN_SHA1" ] && grep -qi "$CLEAN_SHA1" app/google-services.json; then
+          if [ ! -f app/google-services.json ]; then
+            echo "::warning::app/google-services.json is missing from the repo. Add GitHub secret GOOGLE_SERVICES_JSON_BASE64 for Firebase Google Sign-In."
+            {
+              echo "### Firebase Config Notice"
+              echo "- \`app/google-services.json\` was not found in the repository."
+              echo "- Add GitHub Secret \`GOOGLE_SERVICES_JSON_BASE64\` and \`DEBUG_KEYSTORE_BASE64\` for Google Sign-In."
+            } >> "$GITHUB_STEP_SUMMARY"
+          elif [ -n "$CLEAN_SHA1" ] && grep -qi "$CLEAN_SHA1" app/google-services.json; then
             echo "Verified: Keystore SHA-1 matches app/google-services.json (Google Sign-In ready)."
             {
               echo "### Signing & Firebase Auth Status"
@@ -119,12 +129,12 @@ jobs:
               echo "- **Google Sign-In:** Ready to use on installed APK"
             } >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::warning::APK SHA-1 (${SHA1}) is not registered in app/google-services.json. Add GitHub Secret DEBUG_KEYSTORE_BASE64 (from AI Studio debug.keystore.base64) or add this SHA-1 in Firebase Console for Google Sign-In."
+            echo "::warning::APK SHA-1 (${SHA1}) is not registered in app/google-services.json. Add GitHub Secret DEBUG_KEYSTORE_BASE64 for Google Sign-In."
             {
               echo "### Signing & Firebase Auth Notice"
               echo "- **APK SHA-1:** \`${SHA1}\`"
               echo "- **APK SHA-256:** \`${SHA256}\`"
-              echo "- To enable Google Sign-In on GitHub-built APKs, add repository secret \`DEBUG_KEYSTORE_BASE64\` (copy the contents of \`debug.keystore.base64\` from AI Studio), or register the SHA-1 above in Firebase Console."
+              echo "- Add GitHub Secret \`DEBUG_KEYSTORE_BASE64\` (from AI Studio \`debug.keystore.base64\`) so Google Sign-In works on GitHub-built APKs."
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
@@ -140,11 +150,35 @@ jobs:
           if [ ! -f .env.example ]; then
             touch .env.example
           fi
+
+          GRADLE_CMD="gradle"
           if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
             chmod +x ./gradlew
-            ./gradlew :app:assembleDebug --stacktrace
-          else
-            gradle :app:assembleDebug --stacktrace
+            GRADLE_CMD="./gradlew"
+          fi
+
+          set +e
+          "$GRADLE_CMD" :app:assembleDebug \
+            --no-daemon \
+            --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+            --stacktrace 2>&1 | tee /tmp/gradle-build.log
+          BUILD_EXIT=${PIPESTATUS[0]}
+          set -e
+
+          if [ "$BUILD_EXIT" -ne 0 ]; then
+            ERR_SUMMARY="$(grep -E '^(e:|FAILURE:|> |Caused by:)' /tmp/gradle-build.log | tail -n 20 || true)"
+            FIRST_ERR="$(printf '%s\n' "$ERR_SUMMARY" | head -n 1)"
+            if [ -n "$FIRST_ERR" ]; then
+              echo "::error::Gradle build failed: ${FIRST_ERR}"
+            fi
+            {
+              echo "### Gradle Build Error"
+              echo '```text'
+              tail -n 60 /tmp/gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$BUILD_EXIT"
           fi
 
       - name: Verify APK signing certificate
@@ -176,12 +210,16 @@ jobs:
           set -euo pipefail
           if [ -n "${RELEASE_KEYSTORE_BASE64}" ] && [ -n "${STORE_PASSWORD}" ] && [ -n "${KEY_PASSWORD}" ]; then
             printf '%s' "${RELEASE_KEYSTORE_BASE64}" | tr -d '\r\n ' | base64 -d > my-upload-key.jks
+            GRADLE_CMD="gradle"
             if [ -f ./gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
               chmod +x ./gradlew
-              ./gradlew :app:assembleRelease --stacktrace
-            else
-              gradle :app:assembleRelease --stacktrace
+              GRADLE_CMD="./gradlew"
             fi
+            "$GRADLE_CMD" :app:assembleRelease \
+              --no-daemon \
+              --max-workers=2 \
+              -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
+              --stacktrace
             echo "release_built=true" >> "$GITHUB_OUTPUT"
             echo "Release APK built successfully."
           else
