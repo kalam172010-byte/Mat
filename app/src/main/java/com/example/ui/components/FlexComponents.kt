@@ -383,7 +383,7 @@ fun MaterialTileArtwork(
         }
         "m_sand" -> {
             Image(
-                painter = painterResource(id = R.drawable.img_mat_sand_1797061431286),
+                painter = painterResource(id = R.drawable.img_mat_sand_1797082582211),
                 contentDescription = "M Sand",
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterStart,
@@ -392,7 +392,7 @@ fun MaterialTileArtwork(
         }
         "free_sand" -> {
             Image(
-                painter = painterResource(id = R.drawable.img_mat_sand_1797061431286),
+                painter = painterResource(id = R.drawable.img_mat_sand_1797082582211),
                 contentDescription = "Free Sand",
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.CenterEnd,

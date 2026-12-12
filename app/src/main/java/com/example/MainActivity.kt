@@ -7,19 +7,27 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Assessment
@@ -28,6 +36,8 @@ import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Storefront
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,7 +66,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -68,6 +80,7 @@ import com.example.auth.AuthScreen
 import com.example.auth.authStateFlow
 import com.example.data.BillRecord
 import com.example.data.BusinessRepository
+import com.example.data.DefaultBusinessDetails
 import com.example.data.OwnerPhotoStorage
 import com.example.ui.screens.BillingScreen
 import com.example.ui.screens.CustomersScreen
@@ -84,10 +97,12 @@ import com.example.ui.theme.InkDark
 import com.example.ui.theme.KamarajTheme
 import com.example.ui.theme.RoyalBlue
 import com.example.ui.theme.RoyalBlueDark
+import com.example.ui.theme.TamilFontFamily
 import com.example.viewmodel.BusinessUiState
 import com.example.viewmodel.BusinessViewModel
 import com.example.widget.KamarajWidgetStore
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
@@ -123,7 +138,26 @@ private enum class AppDestination(val label: String, val icon: ImageVector, val 
 }
 
 @Composable
-private fun KamarajRootApp(auth: FirebaseAuth = Firebase.auth) {
+private fun KamarajRootApp() {
+    val context = LocalContext.current
+    val auth = remember(context) {
+        runCatching {
+            if (FirebaseApp.getApps(context).isEmpty()) {
+                FirebaseApp.initializeApp(context)
+            }
+            if (FirebaseApp.getApps(context).isNotEmpty()) {
+                Firebase.auth
+            } else {
+                null
+            }
+        }.getOrNull()
+    }
+
+    if (auth == null) {
+        FirebaseConfigMissingScreen()
+        return
+    }
+
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
     val user = currentUser
     if (user == null) {
@@ -131,6 +165,67 @@ private fun KamarajRootApp(auth: FirebaseAuth = Firebase.auth) {
     } else {
         key(user.uid) {
             AuthenticatedBusinessApp(currentUserId = user.uid)
+        }
+    }
+}
+
+@Composable
+private fun FirebaseConfigMissingScreen() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(RoyalBlueDark)
+            .statusBarsPadding()
+            .padding(20.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 460.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.kamaraj_app_icon_clean),
+                contentDescription = "Kamaraj Materials",
+                modifier = Modifier.size(88.dp)
+            )
+            Text(
+                text = DefaultBusinessDetails.SHOP_NAME,
+                fontFamily = TamilFontFamily,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 22.sp,
+                color = GoldenYellow,
+                textAlign = TextAlign.Center
+            )
+            Card(
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(2.dp, GoldenYellow),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "Firebase Configuration Missing",
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 18.sp,
+                        color = FestiveRed,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = "This APK was built without app/google-services.json, so Firebase Authentication and Cloud Sync are not packaged yet.\n\nTo fix:\n1. Add GOOGLE_SERVICES_JSON_BASE64 and DEBUG_KEYSTORE_BASE64 in GitHub Secrets, or\n2. Build and download the APK directly from AI Studio.",
+                        fontSize = 14.sp,
+                        color = InkDark,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
         }
     }
 }

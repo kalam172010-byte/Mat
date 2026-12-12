@@ -73,7 +73,9 @@ import com.example.ui.theme.TamilFontFamily
 fun AuthScreen(onAuthSuccess: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
 
     var isLoading by remember { mutableStateOf(false) }
     var autoSignInDone by remember { mutableStateOf(false) }
@@ -81,18 +83,22 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
 
     LaunchedEffect(Unit) {
         if (!autoSignInDone) {
-            attemptAutoSignIn(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {
-                    autoSignInDone = true
-                    onAuthSuccess()
-                },
-                onUnauthenticated = {
-                    autoSignInDone = true
-                },
-                scope = scope
-            )
+            if (credentialManager == null) {
+                autoSignInDone = true
+            } else {
+                attemptAutoSignIn(
+                    context = context,
+                    credentialManager = credentialManager,
+                    onAuthSuccess = {
+                        autoSignInDone = true
+                        onAuthSuccess()
+                    },
+                    onUnauthenticated = {
+                        autoSignInDone = true
+                    },
+                    scope = scope
+                )
+            }
         }
     }
 
@@ -261,6 +267,10 @@ fun AuthScreen(onAuthSuccess: () -> Unit) {
 
                     Button(
                         onClick = {
+                            if (credentialManager == null) {
+                                errorMessage = "Google Play Services Credential Manager is unavailable on this device."
+                                return@Button
+                            }
                             errorMessage = null
                             isLoading = true
                             onGoogleSignInClicked(
