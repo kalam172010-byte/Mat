@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "ShopProfile": {
+      "title": "ShopProfile",
+      "description": "Editable business details and owner profile for Kamaraj Building Material & Suppliers.",
+      "type": "object",
+      "properties": {
+        "shopName": { "type": "string", "description": "Business name in Tamil or English" },
+        "address": { "type": "string", "description": "Shop location address" },
+        "phone": { "type": "string", "description": "Shop contact phone number" },
+        "ownerName": { "type": "string", "description": "Owner full name" },
+        "ownerPhotoBase64": { "type": "string", "description": "Optional compressed JPEG base64 string of the uploaded owner photo" },
+        "nextBillNumber": { "type": "integer", "description": "Auto-incrementing bill number counter" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" }
+      },
+      "required": ["shopName", "address", "phone", "ownerName", "nextBillNumber", "createdAt", "updatedAt"]
+    },
+    "MaterialItem": {
+      "title": "MaterialItem",
+      "description": "Construction material inventory item with manual unit, pricing, stock, and low-stock alert.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Material name" },
+        "category": { "type": "string", "enum": ["sengal", "m_sand", "free_sand", "jalli_kal", "steel", "cement", "other"] },
+        "unit": { "type": "string", "description": "Manual unit text entered by user (e.g. pieces, bags, loads, kg, ton)" },
+        "buyPrice": { "type": "number", "description": "Purchase price per unit" },
+        "sellPrice": { "type": "number", "description": "Selling price per unit" },
+        "stockQuantity": { "type": "number", "description": "Current stock quantity in the typed unit" },
+        "lowStockAlertLevel": { "type": "number", "description": "Threshold below or equal to which low-stock alert triggers" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" }
+      },
+      "required": ["name", "category", "unit", "buyPrice", "sellPrice", "stockQuantity", "lowStockAlertLevel", "createdAt", "updatedAt"]
+    },
+    "BillRecord": {
+      "title": "BillRecord",
+      "description": "Multi-item customer bill identified by 10-digit customer mobile number without customer name.",
+      "type": "object",
+      "properties": {
+        "billNumber": { "type": "integer", "description": "Sequential bill number" },
+        "billDate": { "type": "string", "description": "Bill date in YYYY-MM-DD format" },
+        "customerMobile": { "type": "string", "description": "10-digit customer mobile number" },
+        "items": { "type": "array", "description": "Bounded list of billed material line items with manual units" },
+        "subtotal": { "type": "number", "description": "Sum of all line item totals" },
+        "discount": { "type": "number", "description": "Optional discount amount" },
+        "transportCharge": { "type": "number", "description": "Optional transport charge" },
+        "grandTotal": { "type": "number", "description": "Final bill total after discount and transport" },
+        "paidAmount": { "type": "number", "description": "Amount paid so far" },
+        "creditBalance": { "type": "number", "description": "Remaining unpaid credit balance on this bill" },
+        "deliveryStatus": { "type": "string", "enum": ["WAITING", "COMPLETED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" }
+      },
+      "required": ["billNumber", "billDate", "customerMobile", "items", "subtotal", "discount", "transportCharge", "grandTotal", "paidAmount", "creditBalance", "deliveryStatus", "createdAt", "updatedAt"]
+    },
+    "CollectionRecord": {
+      "title": "CollectionRecord",
+      "description": "Payment collection recorded against a customer credit bill.",
+      "type": "object",
+      "properties": {
+        "billId": { "type": "string", "description": "Associated bill document ID" },
+        "billNumber": { "type": "integer", "description": "Associated bill number" },
+        "customerMobile": { "type": "string", "description": "10-digit customer mobile number" },
+        "collectionDate": { "type": "string", "description": "Date of collection in YYYY-MM-DD format" },
+        "amount": { "type": "number", "description": "Collected amount" },
+        "note": { "type": "string", "description": "Optional payment note" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" }
+      },
+      "required": ["billId", "billNumber", "customerMobile", "collectionDate", "amount", "note", "createdAt", "updatedAt"]
+    },
+    "PurchaseRecord": {
+      "title": "PurchaseRecord",
+      "description": "Stock-in purchase from a supplier with manual unit and supplier dues tracking.",
+      "type": "object",
+      "properties": {
+        "purchaseDate": { "type": "string", "description": "Purchase date in YYYY-MM-DD format" },
+        "supplierName": { "type": "string", "description": "Supplier business or person name" },
+        "supplierPhone": { "type": "string", "description": "Supplier phone number" },
+        "materialId": { "type": "string", "description": "Linked material document ID" },
+        "materialName": { "type": "string", "description": "Purchased material name" },
+        "quantity": { "type": "number", "description": "Purchased quantity" },
+        "unit": { "type": "string", "description": "Manual unit text entered for this purchase" },
+        "unitBuyPrice": { "type": "number", "description": "Buy price per unit" },
+        "totalAmount": { "type": "number", "description": "Total purchase cost" },
+        "paidAmount": { "type": "number", "description": "Amount paid to supplier" },
+        "dueAmount": { "type": "number", "description": "Remaining due owed to supplier" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" }
+      },
+      "required": ["purchaseDate", "supplierName", "supplierPhone", "materialId", "materialName", "quantity", "unit", "unitBuyPrice", "totalAmount", "paidAmount", "dueAmount", "createdAt", "updatedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Business operating expense entry.",
+      "type": "object",
+      "properties": {
+        "expenseDate": { "type": "string", "description": "Expense date in YYYY-MM-DD format" },
+        "category": { "type": "string", "description": "Expense category" },
+        "amount": { "type": "number", "description": "Expense amount" },
+        "note": { "type": "string", "description": "Optional expense description" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()" }
+      },
+      "required": ["expenseDate", "category", "amount", "note", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/shop/{docId}": {
+      "schema": { "$ref": "#/entities/ShopProfile" },
+      "description": "Per-user shop profile document (docId = profile)."
+    },
+    "/users/{userId}/materials/{materialId}": {
+      "schema": { "$ref": "#/entities/MaterialItem" },
+      "description": "Per-user construction materials inventory."
+    },
+    "/users/{userId}/bills/{billId}": {
+      "schema": { "$ref": "#/entities/BillRecord" },
+      "description": "Per-user multi-item customer bills and delivery status."
+    },
+    "/users/{userId}/collections/{collectionId}": {
+      "schema": { "$ref": "#/entities/CollectionRecord" },
+      "description": "Per-user customer credit payment collections."
+    },
+    "/users/{userId}/purchases/{purchaseId}": {
+      "schema": { "$ref": "#/entities/PurchaseRecord" },
+      "description": "Per-user supplier purchases and stock-in logs."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Per-user business expenses."
+    }
+  }
+}

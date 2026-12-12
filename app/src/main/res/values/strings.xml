@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Kamaraj Materials</string>
+    <string name="default_shop_name">காமராஜ் பில்டிங் மெட்டீரியல் &amp; சப்ளையர்ஸ்</string>
+    <string name="default_shop_address">Near Udayar Theru Arch, Koovathur</string>
+    <string name="default_shop_phone">8012637218</string>
+    <string name="default_owner_name">Thambi Ira. Govindarajan</string>
+    <string name="widget_kamaraj_today_label">Kamaraj Today</string>
+    <string name="widget_kamaraj_today_desc">Today\'s sales, collections, waiting deliveries, and low-stock restock alerts for Kamaraj Building Material &amp; Suppliers.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+</resources>

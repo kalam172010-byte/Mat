@@ -1,0 +1,6 @@
+{
+  "name": "Kamaraj Materials",
+  "description": "Business management app for காமராஜ் பில்டிங் மெட்டீரியல் & சப்ளையர்ஸ் — stock, multi-item billing, bill photo sharing, deliveries, purchases, expenses, and reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
